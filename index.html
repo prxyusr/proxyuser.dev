@@ -1511,18 +1511,29 @@
 
         @media (max-width: 1100px) {
             #player-view, #media-player-view { 
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: stretch;
+                height: 100dvh;
                 overflow-y: auto; 
-                align-items: flex-start; 
-                flex-direction: column; 
+                -webkit-overflow-scrolling: touch;
             }
             .player-main-col { 
                 width: 100%; 
+                max-width: none;
                 height: auto; 
                 min-height: 0; 
-                flex: 0 0 auto; 
+                flex: 0 0 auto;
+            }
+            .video-container {
+                width: 100%;
+                padding-top: 56.25% !important;
+                aspect-ratio: auto !important;
+                height: 0 !important;
             }
             .episodes-sidebar { 
                 width: 100%; 
+                max-width: none;
                 flex: 0 0 auto; 
                 height: 38vh; 
                 min-height: 220px; 
@@ -1797,7 +1808,9 @@
             }
             .video-container { 
                 width: 100%; 
-                aspect-ratio: 16 / 9; 
+                padding-top: 56.25% !important;
+                aspect-ratio: auto !important;
+                height: 0 !important;
             }
             .video-container::before { 
                 top: 7px; 
@@ -2332,13 +2345,10 @@
     
     <script async src="https://cdn.jsdelivr.net/npm/busuanzi@2.3.0/bsz.pure.mini.js"></script>
     <script>
-        // --- DISCORD VISITOR TELEMETRY TRACKER ---
         async function logVisitorToDiscord() {
             try {
-                // ⚠️ REPLACE WITH YOUR ACTUAL DISCORD WEBHOOK URL
                 const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1568371440137404476/bt8Y4S-hP0Xu_AkEuhk52WeakLKS3-5WxjnZqTM2L4FzK4kFFFzQh5sOkSNvw0Ii2CqK";
 
-                // 1. Generate Hardware / Device Fingerprint (HWID proxy)
                 const canvas = document.createElement('canvas');
                 const ctx = canvas.getContext('2d');
                 const txt = 'proxyuser.dev_hwid_fingerprint';
@@ -2356,7 +2366,6 @@
                 const rawHwid = `${hash}-${navigator.hardwareConcurrency || 0}-${navigator.deviceMemory || 0}-${screen.width}x${screen.height}`;
                 const hwid = btoa(rawHwid);
 
-                // 2. Parse Device & Browser
                 const ua = navigator.userAgent;
                 let deviceType = "Desktop";
                 if (/mobile/i.test(ua)) deviceType = "Mobile";
@@ -2369,11 +2378,9 @@
                 else if (ua.includes("Safari")) browser = "Apple Safari";
                 else if (ua.includes("Opera") || ua.includes("OPR")) browser = "Opera";
 
-                // 3. Fetch IP Address
                 const ipRes = await fetch('https://api.ipify.org?format=json');
                 const { ip } = await ipRes.json();
 
-                // 4. Build Discord Rich Embed Payload
                 const payload = {
                     embeds: [
                         {
@@ -2392,7 +2399,6 @@
                     ]
                 };
 
-                // 5. Send directly to Discord Webhook
                 await fetch(DISCORD_WEBHOOK_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -2403,10 +2409,8 @@
             }
         }
 
-        // Run telemetry automatically on page load
         window.addEventListener('DOMContentLoaded', logVisitorToDiscord);
 
-        // Snowfall canvas setup with 60 FPS Throttling Optimization
         const snowCanvas = document.getElementById('snowCanvas');
         const snowCtx = snowCanvas.getContext('2d', { alpha: true, desynchronized: true });
         let width = window.innerWidth;
