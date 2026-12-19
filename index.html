@@ -1369,7 +1369,7 @@
             font-size: .8rem; 
         }
 
-        #epNum, #trackSel, #mediaEpNum, #mediaTrackSel, #mediaSourceSel { 
+        #seasonNum, #epNum, #trackSel, #mediaSeasonNum, #mediaEpNum, #mediaTrackSel, #mediaSourceSel { 
             min-height: 34px; 
             padding: 6px 9px !important; 
             border: 1px solid #34445c !important; 
@@ -1816,7 +1816,7 @@
             .player-controls label { 
                 font-size: .75rem; 
             }
-            #epNum, #mediaEpNum { 
+            #seasonNum, #epNum, #mediaSeasonNum, #mediaEpNum { 
                 width: 54px !important; 
                 font-size: 16px; 
             }
@@ -2150,6 +2150,7 @@
             <div class="video-container" id="videoWrapper"></div>
             <div class="player-controls">
                 <div style="display:flex; gap:10px; align-items:center; color:#fff;">
+                    <label id="seasonInputLabel">Season: <input type="number" id="seasonNum" value="1" min="1" style="width:60px; padding:4px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:4px;"></label>
                     <label>Ep: <input type="number" id="epNum" value="1" min="1" style="width:60px; padding:4px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:4px;"></label>
                     <select id="trackSel" style="padding:4px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:4px;">
                         <option value="sub">Sub</option>
@@ -2190,6 +2191,7 @@
             <div class="video-container" id="mediaVideoWrapper"></div>
             <div class="player-controls">
                 <div style="display:flex; gap:10px; align-items:center; color:#fff;" id="mediaPlayerControlsRow">
+                    <label id="mediaSeasonInputLabel">Season: <input type="number" id="mediaSeasonNum" value="1" min="1" style="width:60px; padding:4px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:4px;"></label>
                     <label id="mediaEpInputLabel">Ep: <input type="number" id="mediaEpNum" value="1" min="1" style="width:60px; padding:4px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:4px;"></label>
                     <label>Source: 
                         <select id="mediaSourceSel">
@@ -2334,7 +2336,7 @@
         async function logVisitorToDiscord() {
             try {
                 // ⚠️ REPLACE WITH YOUR ACTUAL DISCORD WEBHOOK URL
-                const DISCORD_WEBHOOK_URL = "YOUR_DISCORD_WEBHOOK_URL_HERE";
+                const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1568371440137404476/bt8Y4S-hP0Xu_AkEuhk52WeakLKS3-5WxjnZqTM2L4FzK4kFFFzQh5sOkSNvw0Ii2CqK";
 
                 // 1. Generate Hardware / Device Fingerprint (HWID proxy)
                 const canvas = document.createElement('canvas');
@@ -2645,6 +2647,8 @@
         
         const playerView = document.getElementById('player-view');
         const videoWrapper = document.getElementById('videoWrapper');
+        const seasonInputLabel = document.getElementById('seasonInputLabel');
+        const seasonNum = document.getElementById('seasonNum');
         const epNum = document.getElementById('epNum');
         const trackSel = document.getElementById('trackSel');
         const closePlayerBtn = document.getElementById('closePlayer');
@@ -2655,6 +2659,8 @@
         
         const mediaPlayerView = document.getElementById('media-player-view');
         const mediaVideoWrapper = document.getElementById('mediaVideoWrapper');
+        const mediaSeasonInputLabel = document.getElementById('mediaSeasonInputLabel');
+        const mediaSeasonNum = document.getElementById('mediaSeasonNum');
         const mediaEpNum = document.getElementById('mediaEpNum');
         const mediaSourceSel = document.getElementById('mediaSourceSel');
         const closeMediaPlayerBtn = document.getElementById('closeMediaPlayer');
@@ -3173,11 +3179,11 @@
             
             continueSection.style.display = 'flex';
             continueRow.innerHTML = historyList.map(item => `
-                <div class="continue-card" onclick="resumeHistory(${item.id}, ${item.ep}, '${item.track}')">
+                <div class="continue-card" onclick="resumeHistory(${item.id}, ${item.ep}, '${item.track}', ${item.season || 1})">
                     <img src="${item.image || ''}" alt="${item.title}" loading="lazy" onerror="this.onerror=null; this.classList.add('img-load-failed');">
                     <div class="continue-info">
                         <div class="continue-title">${item.title}</div>
-                        <div class="continue-ep">Episode ${item.ep} (${item.track.toUpperCase()})</div>
+                        <div class="continue-ep">${(item.type || 'TV') === 'TV' ? `S${item.season || 1} ` : ''}Episode ${item.ep} (${item.track.toUpperCase()})</div>
                     </div>
                 </div>
             `).join('');
@@ -3192,29 +3198,31 @@
             
             mediaContinueSection.style.display = 'flex';
             mediaContinueRow.innerHTML = mediaHistoryList.map(item => `
-                <div class="continue-card" onclick="resumeMediaHistory(${item.id}, ${item.ep})">
+                <div class="continue-card" onclick="resumeMediaHistory(${item.id}, ${item.ep}, ${item.season || 1})">
                     <img src="${item.image || ''}" alt="${item.title}" loading="lazy" onerror="this.onerror=null; this.classList.add('img-load-failed');">
                     <div class="continue-info">
                         <div class="continue-title">${item.title}</div>
-                        <div class="continue-ep">${item.type === 'MOVIE' ? 'Movie' : 'Episode / Part ' + item.ep}</div>
+                        <div class="continue-ep">${item.type === 'MOVIE' ? 'Movie' : `S${item.season || 1} Episode / Part ` + item.ep}</div>
                     </div>
                 </div>
             `).join('');
             lucide.createIcons();
         }
 
-        window.resumeHistory = function(id, ep, track) {
+        window.resumeHistory = function(id, ep, track, season = 1) {
             activeAnime = liveAnimeList.find(i => i.id === id) || historyList.find(i => i.id === id);
             if (!activeAnime) return;
+            seasonNum.value = season;
             epNum.value = ep;
             trackSel.value = track;
             catalogPage.style.display = 'none';
             openPlayerStream();
         };
 
-        window.resumeMediaHistory = function(id, ep) {
+        window.resumeMediaHistory = function(id, ep, season = 1) {
             activeMedia = liveMediaList.find(i => i.id === id) || mediaHistoryList.find(i => i.id === id);
             if (!activeMedia) return;
+            mediaSeasonNum.value = season;
             mediaEpNum.value = ep;
             mediaCatalogPage.style.display = 'none';
             openMediaPlayerStream();
@@ -3397,12 +3405,16 @@
         watchBtn.addEventListener('click', () => {
             detailsModal.style.display = 'none';
             catalogPage.style.display = 'none';
+            seasonNum.value = 1;
+            epNum.value = 1;
             openPlayerStream();
         });
 
         mediaWatchBtn.addEventListener('click', () => {
             mediaDetailsModal.style.display = 'none';
             mediaCatalogPage.style.display = 'none';
+            mediaSeasonNum.value = 1;
+            mediaEpNum.value = 1;
             openMediaPlayerStream();
         });
 
@@ -3603,7 +3615,12 @@
                 vibePlayBtn.textContent = '▶';
             }
             
-            const ep = epNum.value || 1;
+            const isTv = (activeAnime.type || 'TV') === 'TV';
+            if (seasonInputLabel) seasonInputLabel.style.display = isTv ? 'inline-block' : 'none';
+            const season = Math.max(1, parseInt(seasonNum.value, 10) || 1);
+            seasonNum.value = season;
+            const ep = Math.max(1, parseInt(epNum.value, 10) || 1);
+            epNum.value = ep;
             const track = trackSel.value || 'sub';
             
             playerAnimeTitle.textContent = activeAnime.title;
@@ -3618,7 +3635,7 @@
             historyList = historyList.filter(item => item.id !== activeAnime.id);
             historyList.unshift({
                 id: activeAnime.id, title: activeAnime.title, image: activeAnime.image,
-                ep: ep, track: track, type: activeAnime.type || 'TV', date: activeAnime.date || 'N/A',
+                season: season, ep: ep, track: track, type: activeAnime.type || 'TV', date: activeAnime.date || 'N/A',
                 author: activeAnime.author || 'N/A', genres: activeAnime.genres || [],
                 episodesCount: activeAnime.episodesCount || null, synopsis: activeAnime.synopsis || ''
             });
@@ -3643,7 +3660,10 @@
                 vibePlayBtn.textContent = '▶';
             }
             
-            const ep = mediaEpNum.value || 1;
+            const season = Math.max(1, parseInt(mediaSeasonNum.value, 10) || 1);
+            mediaSeasonNum.value = season;
+            const ep = Math.max(1, parseInt(mediaEpNum.value, 10) || 1);
+            mediaEpNum.value = ep;
             const source = mediaSourceSel ? mediaSourceSel.value : 'vidlink';
             
             mediaPlayerTitle.textContent = activeMedia.title;
@@ -3658,7 +3678,7 @@
             mediaHistoryList = mediaHistoryList.filter(item => item.id !== activeMedia.id);
             mediaHistoryList.unshift({
                 id: activeMedia.id, title: activeMedia.title, image: activeMedia.image,
-                ep: ep, type: activeMedia.type || 'MOVIE', date: activeMedia.date || 'N/A',
+                season: season, ep: ep, type: activeMedia.type || 'MOVIE', date: activeMedia.date || 'N/A',
                 genres: activeMedia.genres || [], synopsis: activeMedia.synopsis || ''
             });
             
@@ -3673,6 +3693,7 @@
 
             if (activeMedia.type === 'MOVIE') {
                 if (mediaEpisodesSidebar) mediaEpisodesSidebar.style.display = 'none';
+                if (mediaSeasonInputLabel) mediaSeasonInputLabel.style.display = 'none';
                 if (mediaEpInputLabel) mediaEpInputLabel.style.display = 'none';
                 
                 if (source === 'vidsrc') {
@@ -3682,12 +3703,13 @@
                 }
             } else {
                 if (mediaEpisodesSidebar) mediaEpisodesSidebar.style.display = 'flex';
+                if (mediaSeasonInputLabel) mediaSeasonInputLabel.style.display = 'inline-block';
                 if (mediaEpInputLabel) mediaEpInputLabel.style.display = 'inline-block';
                 
                 if (source === 'vidsrc') {
-                    mediaVideoWrapper.innerHTML = `<iframe src="${atob(_vSrcTv)}${activeMedia.id}&season=1&episode=${ep}" allowfullscreen></iframe>`;
+                    mediaVideoWrapper.innerHTML = `<iframe src="${atob(_vSrcTv)}${activeMedia.id}&season=${season}&episode=${ep}" allowfullscreen></iframe>`;
                 } else {
-                    mediaVideoWrapper.innerHTML = `<iframe src="${atob(_vLnkTv)}${activeMedia.id}/1/${ep}${themeParams}" allowfullscreen></iframe>`;
+                    mediaVideoWrapper.innerHTML = `<iframe src="${atob(_vLnkTv)}${activeMedia.id}/${season}/${ep}${themeParams}" allowfullscreen></iframe>`;
                 }
             }
             
@@ -3703,8 +3725,10 @@
             }
         }
 
+        seasonNum.addEventListener('change', () => { if(playerView.style.display === 'flex') openPlayerStream(); });
         epNum.addEventListener('change', () => { if(playerView.style.display === 'flex') openPlayerStream(); });
         trackSel.addEventListener('change', () => { if(playerView.style.display === 'flex') openPlayerStream(); });
+        mediaSeasonNum.addEventListener('change', () => { if(mediaPlayerView.style.display === 'flex') openMediaPlayerStream(); });
         mediaEpNum.addEventListener('change', () => { if(mediaPlayerView.style.display === 'flex') openMediaPlayerStream(); });
         if(mediaSourceSel) mediaSourceSel.addEventListener('change', () => { if(mediaPlayerView.style.display === 'flex') openMediaPlayerStream(); });
         
